@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AZB Prototyp</title>
+<meta name="claude:search" content="AZB (Arbeitszeitbetrug) ist der Klick-Prototyp einer Lern-App für Schüler der Klassen 7 bis 10. Man trainiert Vokabeln, stellt Aufgaben und Erklär-Fragen in zwei Chats mit Demo-Antworten, baut daraus Lernzettel mit Quiz, wandelt Text in Handschrift um und startet einen Fokus-Timer. Dunkles Sonnenuntergangs-Design in Pink, Orange und Gelb mit einer Leiste unten. Auch bekannt als Schul-App, Hausaufgabenhelfer, Vokabeltrainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@1,800&family=Caveat:wght@500&family=Kalam&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/* ============ DESIGN-BAUKASTEN ============
+   Alle Farben und Schriften stehen hier oben. Wer das Design ändern will, ändert nur diese Zeilen.
+   Layout: eine Handy-Spalte (max. 480px). Oben der Kopf, in der Mitte scrollt der Inhalt,
+   unten die Leiste mit der Sonne als AZB-Knopf. */
+:root{
+  --nacht:#160a2c;      /* Hintergrund */
+  --flaeche:#26124a;    /* Karten */
+  --rand:#4b2a85;       /* Rahmen */
+  --text:#fff5ea;
+  --leise:#c3aee6;      /* Nebentext */
+  --pink:#ff2e88;
+  --pink-tief:#c9156a;
+  --orange:#ff8a3d;
+  --sonne:#ffd23f;
+  --pool:#2ee6d6;       /* ausgewählt */
+  --richtig:#6dff9c;
+  --falsch:#ff7585;
+  --boden:#12071f;      /* Leiste unten */
+  --display:'Barlow Condensed','Arial Narrow',Impact,sans-serif;
+  --body:'Barlow',system-ui,'Segoe UI',Roboto,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#0c051a;color:var(--text);font:16px/1.45 var(--body);-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pool);outline-offset:2px}
+h2{font:700 18px/1.25 var(--body);margin:0;text-wrap:balance}
+p{margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.app{height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;position:relative;overflow:hidden;
+  background:linear-gradient(180deg,var(--nacht) 0%,#2a0f4a 62%,#571360 100%)}
+
+/* ---- Kopf ---- */
+.kopf{display:flex;align-items:center;gap:14px;padding:16px 16px 6px}
+.stempel{flex:none;font:italic 800 22px/1 var(--display);letter-spacing:.05em;color:var(--pink);
+  border:2.5px solid var(--pink);border-radius:6px;padding:5px 9px 4px;transform:rotate(-7deg)}
+.kopf h1{margin:0;font:italic 800 36px/1 var(--display);text-transform:uppercase;color:var(--sonne);text-shadow:3px 3px 0 var(--pink)}
+.unter{padding:0 16px 10px;color:var(--leise);font-size:15px}
+
+/* ---- Inhalt ---- */
+main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 40px;display:flex;flex-direction:column;gap:14px}
+main.chat{overflow:hidden}
+.karte{background:var(--flaeche);border:2px solid var(--rand);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.zeile{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.reihe{display:flex;gap:12px;flex-wrap:wrap}
+.reihe > *{flex:1 1 140px}
+.stapel{display:flex;flex-direction:column;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.leise{color:var(--leise)}
+.klein{font-size:13px}
+.lbl{font-weight:600;font-size:15px}
+.fehler{color:var(--falsch);font-weight:600}
+.gut{color:var(--richtig);font-weight:600}
+.tag{display:inline-block;font:600 12px/1.5 var(--body);color:var(--pool);border:1.5px solid var(--pool);border-radius:6px;padding:0 6px;align-self:flex-start}
+.liste{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.liste li{overflow-wrap:anywhere}
+.punkte{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+
+/* ---- Knöpfe ---- */
+.btn{font:700 17px/1.2 var(--body);padding:13px 18px;border-radius:12px;border:2px solid var(--nacht);
+  background:var(--sonne);color:var(--nacht);box-shadow:4px 4px 0 var(--pink);text-align:center}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--pink)}
+.btn.zwei{background:transparent;color:var(--text);border-color:var(--rand);box-shadow:none}
+.btn.klein{font-size:14px;padding:8px 12px;flex:none}
+.btn:disabled{opacity:.45;box-shadow:none;cursor:default}
+.link{background:none;border:0;padding:6px 2px;color:var(--pool);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.chip{border:2px solid var(--rand);background:transparent;border-radius:999px;padding:8px 14px;font:600 15px/1.2 var(--body)}
+.chip[aria-pressed=true],.chip.fest{background:var(--pool);border-color:var(--pool);color:var(--nacht)}
+input[type=text],textarea{width:100%;background:var(--boden);border:2px solid var(--rand);border-radius:12px;padding:12px 14px;font-size:16px}
+textarea{resize:vertical;line-height:1.5}
+
+/* ---- Fach-Auswahl ---- */
+.faecher{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fach{background:var(--flaeche);border:2px solid var(--rand);border-radius:16px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px;min-width:0}
+.fach span{font:italic 800 26px/1 var(--display);text-transform:uppercase;color:var(--sonne)}
+.fach small{color:var(--leise);font-size:13px;overflow-wrap:anywhere}
+.fachname{font:italic 800 26px/1 var(--display);text-transform:uppercase;color:var(--sonne)}
+
+/* ---- Abfrage (Vokabeln + Quiz) ---- */
+.modus{background:var(--flaeche);border:2px solid var(--rand);border-radius:16px;padding:14px 16px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.modus b{font-size:18px}
+.fortschritt{display:flex;align-items:center;gap:12px;font-variant-numeric:tabular-nums;font-weight:600}
+.balken{flex:1;height:8px;border-radius:4px;background:var(--rand);overflow:hidden}
+.balken i{display:block;height:100%;background:var(--pink)}
+.frage{font:italic 800 30px/1.15 var(--display);text-align:center;padding:28px 16px;overflow-wrap:anywhere}
+.lernkarte{min-height:200px;justify-content:center;align-items:center;text-align:center;width:100%;color:var(--text)}
+.lernkarte .wort{font:italic 800 34px/1.1 var(--display);overflow-wrap:anywhere}
+.lernkarte .loesung{font:600 24px/1.2 var(--body);color:var(--sonne);border-top:2px dashed var(--rand);padding-top:12px;width:100%;overflow-wrap:anywhere}
+.opt{background:var(--flaeche);border:2px solid var(--rand);border-radius:12px;padding:13px 16px;text-align:left;font-weight:600;overflow-wrap:anywhere}
+.opt:disabled{cursor:default;opacity:.7}
+.opt.ok{border-color:var(--richtig);color:var(--richtig);opacity:1}
+.opt.no{border-color:var(--falsch);color:var(--falsch);opacity:1}
+.ergebnis{align-items:center;text-align:center;padding:28px 16px}
+.gross{font:italic 800 52px/1 var(--display);color:var(--sonne);text-shadow:3px 3px 0 var(--pink)}
+
+/* ---- Chat ---- */
+.verlauf{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:4px}
+.blase{max-width:88%;padding:10px 14px;border-radius:16px;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
+.blase .txt{white-space:pre-wrap}
+.blase img{max-width:180px;border-radius:10px}
+.ich{align-self:flex-end;background:var(--pink-tief);border-bottom-right-radius:4px}
+.ki{align-self:flex-start;background:var(--flaeche);border:2px solid var(--rand);border-bottom-left-radius:4px}
+.tippt{flex-direction:row;gap:5px;padding:16px}
+.tippt i{width:8px;height:8px;border-radius:50%;background:var(--leise);animation:tipp 1s infinite}
+.tippt i:nth-child(2){animation-delay:.15s}.tippt i:nth-child(3){animation-delay:.3s}
+@keyframes tipp{0%,60%,100%{opacity:.3}30%{opacity:1}}
+.anhang{display:flex;align-items:center;gap:10px}
+.anhang img{width:48px;height:48px;object-fit:cover;border-radius:8px;border:2px solid var(--rand)}
+.eingabe{display:flex;gap:8px;align-items:center}
+.eingabe input[type=text]{flex:1;min-width:0}
+.rund{flex:none;width:48px;height:48px;border-radius:50%;border:2px solid var(--rand);background:var(--boden);display:grid;place-items:center;cursor:pointer}
+.rund.voll{background:var(--sonne);border-color:var(--nacht);color:var(--nacht);box-shadow:3px 3px 0 var(--pink)}
+.rund:focus-within{outline:3px solid var(--pool);outline-offset:2px}
+svg.ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- Lernzettel ---- */
+.fotos{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.fotos div{position:relative;aspect-ratio:1}
+.fotos img{width:100%;height:100%;object-fit:cover;border-radius:8px;border:2px solid var(--rand)}
+.fotos button{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:2px solid var(--nacht);background:var(--falsch);color:var(--nacht);font-weight:700;line-height:1;padding:0}
+.zettel{border-color:var(--sonne)}
+.zettel h2{font:italic 800 28px/1.1 var(--display);text-transform:uppercase;color:var(--sonne)}
+
+/* ---- Fokus ---- */
+.uhr{position:relative;width:min(240px,70%);margin:8px auto;aspect-ratio:1}
+.uhr svg{width:100%;height:100%;transform:rotate(-90deg)}
+.uhr circle{fill:none;stroke-width:12}
+.spur{stroke:var(--rand)}
+.rest{stroke:url(#verlauf-sonne);stroke-linecap:round;stroke-dasharray:603;transition:stroke-dashoffset .5s linear}
+.zeit{position:absolute;inset:0;display:grid;place-items:center;font:italic 800 64px/1 var(--display);font-variant-numeric:tabular-nums}
+
+/* ---- Leiste unten: die Sonne in der Mitte ist der AZB-Chat, der Kern der App ---- */
+.leiste{flex:none;display:grid;grid-template-columns:1fr 1fr 80px 1fr 1fr;align-items:end;background:var(--boden);
+  border-top:2px solid var(--pink);padding:6px 6px calc(6px + env(safe-area-inset-bottom));position:relative;z-index:5}
+.leiste button{background:none;border:0;color:var(--leise);font:600 12px/1.2 var(--body);display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;min-height:52px;border-radius:10px}
+.leiste button[aria-current=page]{color:var(--sonne)}
+.leiste .sonne{justify-self:center;width:70px;height:70px;min-height:0;margin-top:-28px;border-radius:50%;position:relative;overflow:hidden;justify-content:center;
+  background:linear-gradient(180deg,var(--sonne) 0%,var(--orange) 55%,var(--pink) 100%);border:3px solid var(--boden);box-shadow:0 0 0 2px var(--pink);
+  color:var(--nacht);font:italic 800 24px/1 var(--display);padding:0 0 14px}
+.leiste .sonne::after{content:"";position:absolute;inset:62% 0 0;background:repeating-linear-gradient(180deg,transparent 0 5px,var(--boden) 5px 8px)}
+.leiste .sonne[aria-current=page]{color:var(--nacht);box-shadow:0 0 0 3px var(--sonne),0 0 26px rgba(255,138,61,.7)}
+
+/* ---- Handschrift-Fenster ---- */
+.sheet{position:absolute;inset:0;z-index:20;background:rgba(10,4,24,.82);display:flex;align-items:flex-end}
+.sheet[hidden]{display:none}
+.sheet > div{width:100%;max-height:94%;overflow-y:auto;background:var(--nacht);border-top:2px solid var(--pink);border-radius:20px 20px 0 0;padding:16px;display:flex;flex-direction:column;gap:12px}
+.blatt{width:100%;border-radius:8px;border:2px solid var(--rand);background:#fffdf5;min-height:120px}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="kopf"><span class="stempel" aria-hidden="true">AZB</span><h1 id="titel"></h1></header>
+  <p class="unter" id="unter"></p>
+  <main id="main"></main>
+  <nav class="leiste" aria-label="Bereiche">
+    <button data-a="tab" data-v="vokabeln"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/></svg>Vokabeln</button>
+    <button data-a="tab" data-v="erklaeren"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>Erklären</button>
+    <button class="sonne" data-a="tab" data-v="azb" aria-label="AZB-Chat">AZB</button>
+    <button data-a="tab" data-v="lernzettel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Lernzettel</button>
+    <button data-a="tab" data-v="fokus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Fokus</button>
+  </nav>
+  <div class="sheet" id="sheet" hidden></div>
+</div>
+
+<script>
+/* ============ 1. DATEN ============
+   Im Prototyp gibt es keine echte KI. Jedes Fach hat ein festes Beispiel-Thema mit fertigen Antworten. */
+const FAECHER = {
+  mathe: { name: 'Mathe', thema: 'Satz des Pythagoras',
+    loesung: 'Aufgabe: Rechtwinkliges Dreieck, a = 3 cm, b = 4 cm. Gesucht ist c.\n\nRechnung:\na² + b² = c²\n3² + 4² = c²\n9 + 16 = 25\nc = Wurzel aus 25 = 5\n\nAntwort: Die Hypotenuse c ist 5 cm lang.',
+    normal: 'Der Satz des Pythagoras gilt in jedem rechtwinkligen Dreieck: a² + b² = c². a und b sind die beiden kurzen Seiten am rechten Winkel (Katheten), c ist die lange Seite gegenüber (Hypotenuse). Kennst du zwei Seiten, rechnest du die dritte aus.',
+    kind: 'Stell dir ein Dreieck mit einer richtig geraden Ecke vor, so wie die Ecke von deinem Heft. Die zwei Seiten an der Ecke sind die kurzen. Die schräge Seite gegenüber ist die lange.\n\nDer Trick: kurze Seite mal sich selbst, plus andere kurze Seite mal sich selbst. Das ergibt lange Seite mal sich selbst. Bei 3 und 4 kommt 5 raus. Immer.',
+    zettel: ['Gilt nur im rechtwinkligen Dreieck', 'a² + b² = c²', 'c ist die Hypotenuse: die längste Seite, gegenüber vom rechten Winkel', 'Seite gesucht: Formel umstellen, am Ende die Wurzel ziehen', 'Merkzahlen: 3, 4, 5 und 6, 8, 10'],
+    quiz: [ // die erste Antwort ist immer die richtige, gemischt wird beim Anzeigen
+      { f: 'Wie heißt die längste Seite im rechtwinkligen Dreieck?', a: ['Hypotenuse', 'Kathete', 'Diagonale', 'Radius'] },
+      { f: 'a = 6 cm, b = 8 cm. Wie lang ist c?', a: ['10 cm', '14 cm', '48 cm', '7 cm'] },
+      { f: 'Für welche Dreiecke gilt der Satz?', a: ['Nur für rechtwinklige', 'Für alle', 'Nur für gleichseitige', 'Nur für spitzwinklige'] } ] },
+  deutsch: { name: 'Deutsch', thema: 'Sprachliche Mittel',
+    loesung: 'Aufgabe: Bestimme das sprachliche Mittel in „Die Sonne lacht.“\n\nLösung: Personifikation. Die Sonne bekommt eine menschliche Eigenschaft, nämlich lachen.\n\nWirkung: Der Satz wirkt fröhlich und lebendig. Der Leser stellt sich gutes Wetter und gute Stimmung vor.',
+    normal: 'Sprachliche Mittel sind Tricks, mit denen Texte stärker wirken. Die drei wichtigsten: Metapher (ein Bild ohne „wie“: Er ist ein Fuchs), Vergleich (mit „wie“: schlau wie ein Fuchs) und Personifikation (Dinge handeln wie Menschen: Die Sonne lacht). In der Arbeit schreibst du immer: Mittel benennen, Textstelle zitieren, Wirkung erklären.',
+    kind: 'Manchmal sagen Leute etwas nicht direkt, sondern malen ein Bild mit Wörtern.\n\n„Du bist schnell wie ein Gepard“ ist ein Vergleich, weil da „wie“ steht. „Du bist ein Gepard“ ist eine Metapher, weil das „wie“ fehlt. Und wenn die Sonne lacht oder der Wind flüstert, tun Dinge so, als wären sie Menschen. Das heißt Personifikation.',
+    zettel: ['Metapher: Bild ohne „wie“ (Er ist ein Fuchs)', 'Vergleich: Bild mit „wie“ (schlau wie ein Fuchs)', 'Personifikation: Dinge handeln wie Menschen (Die Sonne lacht)', 'In der Arbeit: benennen, zitieren, Wirkung erklären'],
+    quiz: [
+      { f: 'Was ist „Die Sonne lacht“?', a: ['Personifikation', 'Metapher', 'Vergleich', 'Alliteration'] },
+      { f: 'Woran erkennst du einen Vergleich?', a: ['Am Wort „wie“', 'Am Reim', 'Am Ausrufezeichen', 'An der Überschrift'] },
+      { f: '„Er ist ein Fuchs“ ist eine …', a: ['Metapher', 'Personifikation', 'Aufzählung', 'Frage'] } ] },
+  englisch: { name: 'Englisch', thema: 'Simple Past und Present Perfect',
+    loesung: 'Aufgabe: Setze die richtige Zeit ein.\n\n1. Yesterday I went to the cinema.\nSignalwort yesterday, also Simple Past.\n\n2. I have never been to London.\nSignalwort never, also Present Perfect.',
+    normal: 'Simple Past nimmst du, wenn etwas vorbei ist und du sagst, wann es war: yesterday, last week, in 2020, two days ago. Present Perfect (have oder has + 3. Form) nimmst du, wenn der Zeitpunkt egal ist oder es bis jetzt wirkt: ever, never, already, just, yet, since, for.',
+    kind: 'Im Englischen gibt es zwei Arten, über früher zu reden.\n\nWenn du sagst, wann genau etwas war, zum Beispiel gestern, nimmst du die einfache Form: I played. Wenn du nur sagst, dass es schon mal passiert ist, egal wann, nimmst du die Form mit have: I have played.\n\nMerksatz: Wann genau? Dann ohne have.',
+    zettel: ['Simple Past: vorbei und Zeitpunkt genannt (yesterday, last week, ago, in 2020)', 'Present Perfect: have oder has + 3. Form', 'Signalwörter Present Perfect: ever, never, already, just, yet, since, for', 'Unregelmäßige Verben auswendig lernen: go, went, gone'],
+    quiz: [
+      { f: 'I ___ to Berlin last year.', a: ['went', 'have gone', 'go', 'gone'] },
+      { f: 'Welches Signalwort gehört zum Present Perfect?', a: ['never', 'yesterday', 'last week', 'in 2020'] },
+      { f: 'She ___ just ___ her homework.', a: ['has, finished', 'have, finish', 'did, finished', 'is, finish'] } ] },
+  bio: { name: 'Bio', thema: 'Photosynthese',
+    loesung: 'Aufgabe: Erkläre die Photosynthese und gib die Wortgleichung an.\n\nLösung: Pflanzen stellen in den Chloroplasten ihrer Blätter aus Wasser und Kohlenstoffdioxid Traubenzucker her. Die Energie dafür kommt vom Licht. Dabei entsteht Sauerstoff.\n\nWortgleichung:\nWasser + Kohlenstoffdioxid ergibt Traubenzucker + Sauerstoff (mit Licht und Chlorophyll).',
+    normal: 'Bei der Photosynthese bauen Pflanzen aus Wasser und Kohlenstoffdioxid mit Lichtenergie Traubenzucker auf. Das passiert in den Chloroplasten. Der grüne Farbstoff Chlorophyll fängt das Licht ein. Als Nebenprodukt entsteht Sauerstoff, den wir atmen.',
+    kind: 'Pflanzen können nicht zum Kühlschrank gehen. Also kochen sie ihr Essen selbst.\n\nSie trinken Wasser mit den Wurzeln, atmen Luft durch die Blätter ein und nutzen das Sonnenlicht wie einen Herd. Heraus kommt Zucker für die Pflanze. Und als Rest pustet sie frische Luft aus, die wir zum Atmen brauchen.',
+    zettel: ['Ort: Chloroplasten in den Blättern', 'Braucht: Wasser, Kohlenstoffdioxid, Licht', 'Stellt her: Traubenzucker und Sauerstoff', 'Chlorophyll (grüner Farbstoff) fängt das Licht ein', 'Wichtig für uns: Sauerstoff zum Atmen und Nahrung'],
+    quiz: [
+      { f: 'Was entsteht bei der Photosynthese?', a: ['Traubenzucker und Sauerstoff', 'Wasser und Kohlenstoffdioxid', 'Stickstoff', 'Eiweiß und Fett'] },
+      { f: 'Wo findet die Photosynthese statt?', a: ['In den Chloroplasten', 'In den Wurzeln', 'Im Zellkern', 'In der Blüte'] },
+      { f: 'Was braucht die Pflanze dafür nicht?', a: ['Sauerstoff', 'Licht', 'Wasser', 'Kohlenstoffdioxid'] } ] },
+  geschichte: { name: 'Geschichte', thema: 'Französische Revolution',
+    loesung: 'Aufgabe: Nenne drei Ursachen der Französischen Revolution.\n\nLösung:\n1. Hunger: Missernten machten das Brot extrem teuer.\n2. Ungerechtigkeit: Der dritte Stand zahlte fast alle Steuern, Adel und Kirche fast keine.\n3. Staatspleite: Der König hatte hohe Schulden und wollte noch mehr Steuern.\n\nFolge: Am 14. Juli 1789 stürmten die Pariser die Bastille.',
+    normal: '1789 begann in Frankreich die Revolution. Das Volk (der dritte Stand) litt unter Hunger und hohen Steuern, während Adel und Kirche Vorrechte hatten. Mit dem Sturm auf die Bastille am 14. Juli 1789 begann der Umsturz. Die Erklärung der Menschen- und Bürgerrechte forderte Freiheit, Gleichheit, Brüderlichkeit.',
+    kind: 'Früher gab es in Frankreich einen König, der sehr reich war. Die meisten Leute waren aber arm und hatten Hunger. Trotzdem mussten sie dem König viel Geld abgeben.\n\nIrgendwann hatten sie genug und sagten: Das ist unfair. Sie taten sich zusammen und nahmen dem König die Macht weg. Seitdem gilt die Idee: Alle Menschen sollen die gleichen Rechte haben.',
+    zettel: ['Beginn: 1789, Sturm auf die Bastille am 14. Juli', 'Ursachen: Hunger, ungerechte Steuern, Staatsschulden', 'Drei Stände: Klerus, Adel, dritter Stand (Bürger und Bauern)', 'Motto: Freiheit, Gleichheit, Brüderlichkeit', 'Ergebnis: Menschen- und Bürgerrechte, Ende der absoluten Monarchie'],
+    quiz: [
+      { f: 'In welchem Jahr begann die Französische Revolution?', a: ['1789', '1848', '1492', '1918'] },
+      { f: 'Was wurde am 14. Juli gestürmt?', a: ['Die Bastille', 'Versailles', 'Der Louvre', 'Notre-Dame'] },
+      { f: 'Wer zahlte die meisten Steuern?', a: ['Der dritte Stand', 'Der Adel', 'Die Kirche', 'Der König'] } ] },
+  physik: { name: 'Physik', thema: 'Stromkreis und ohmsches Gesetz',
+    loesung: 'Aufgabe: An einem Widerstand von 20 Ohm liegt eine Spannung von 10 Volt. Wie groß ist die Stromstärke?\n\nRechnung:\nU = R · I, also I = U : R\nI = 10 V : 20 Ohm\nI = 0,5 A\n\nAntwort: Es fließen 0,5 Ampere.',
+    normal: 'Im Stromkreis hängen drei Größen zusammen: Die Spannung U (in Volt) treibt den Strom an. Die Stromstärke I (in Ampere) sagt, wie viel fließt. Der Widerstand R (in Ohm) bremst. Das ohmsche Gesetz verbindet sie: U = R · I.',
+    kind: 'Strom ist wie Wasser in einem Gartenschlauch.\n\nDie Spannung ist, wie stark du den Wasserhahn aufdrehst. Die Stromstärke ist, wie viel Wasser durchfließt. Der Widerstand ist, wenn jemand auf den Schlauch tritt: Dann kommt weniger durch.\n\nMehr aufdrehen heißt mehr Wasser. Mehr drauftreten heißt weniger Wasser.',
+    zettel: ['Spannung U in Volt (V): treibt den Strom an', 'Stromstärke I in Ampere (A): wie viel fließt', 'Widerstand R in Ohm: bremst den Strom', 'Ohmsches Gesetz: U = R · I', 'Umstellen: I = U : R und R = U : I'],
+    quiz: [
+      { f: 'In welcher Einheit misst man die Spannung?', a: ['Volt', 'Ampere', 'Ohm', 'Watt'] },
+      { f: 'U = 12 V, R = 4 Ohm. Wie groß ist I?', a: ['3 A', '48 A', '8 A', '0,33 A'] },
+      { f: 'Der Widerstand wird größer, die Spannung bleibt gleich. Was passiert?', a: ['Es fließt weniger Strom', 'Es fließt mehr Strom', 'Nichts', 'Die Spannung steigt'] } ] },
+};
+const APPS = ['TikTok', 'Instagram', 'Snapchat', 'YouTube', 'WhatsApp', 'Brawl Stars', 'Netflix', 'Twitch'];
+const SCHRIFTEN = [['Patrick Hand', 'Ordentlich'], ['Caveat', 'Schnell'], ['Kalam', 'Rund']];
+const TABS = {
+  vokabeln: ['Vokabeln', 'Deine Wörter rein, Abfrage raus.'],
+  erklaeren: ['Erklären', 'Jedes Thema so erklärt, dass es klick macht.'],
+  azb: ['AZB-Chat', 'Aufgabe rein, Lösung raus. Auch in Handschrift.'],
+  lernzettel: ['Lernzettel', 'Aus deinen Aufgaben wird ein Lernzettel mit Quiz.'],
+  fokus: ['Fokus', 'Timer an, Ablenkung aus.'],
+};
+
+/* ============ 2. SPEICHER ============
+   S = alles, was gespeichert bleibt (im Browser, über localStorage).
+   V = alles, was nur gerade auf dem Bildschirm gilt (weg nach dem Neuladen). */
+const KEY = 'azb-proto-v1';
+function laden() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
+function sichern() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* Speicher gesperrt: App läuft trotzdem */ } }
+
+const S = Object.assign({
+  tab: 'azb',
+  vok: [['to improve', 'verbessern'], ['although', 'obwohl'], ['environment', 'Umwelt'], ['to suggest', 'vorschlagen'], ['advantage', 'Vorteil'],
+        ['disadvantage', 'Nachteil'], ['to borrow', 'ausleihen, borgen'], ['neighbour', 'Nachbar'], ['experience', 'Erfahrung'], ['to decide', 'entscheiden']],
+  eintraege: [ // alles aus beiden Chats landet hier, sortiert nach Fach. Daraus wird der Lernzettel.
+    { id: 1, fach: 'mathe', typ: 'aufgabe', frage: 'Rechtwinkliges Dreieck: a = 3 cm, b = 4 cm. Wie lang ist c?', antwort: FAECHER.mathe.loesung, beispiel: true },
+    { id: 2, fach: 'mathe', typ: 'erklaerung', frage: 'Was ist der Satz des Pythagoras?', antwort: FAECHER.mathe.kind, beispiel: true }],
+  fokus: { min: 25, apps: ['TikTok', 'Instagram', 'Snapchat'], ende: 0 },
+}, laden());
+
+const V = {
+  vok: { ansicht: 'start' },
+  chat: { aufgabe: { fach: null, wartet: null, foto: null }, erklaerung: { fach: null, wartet: null }, level: 'kind' },
+  lz: { fach: null, fotos: [], gebaut: false, quiz: null },
+  hs: null, fertig: 0,
+};
+const E = {};             // Entwürfe: was gerade in Textfeldern steht (Feld-id → Text)
+const FOTOS = new Map();  // Fotos aus dem Chat (Eintrag-id → Bild-Adresse), nur bis zum Neuladen
+
+/* ============ 3. KLEINE HELFER ============ */
+const $ = s => document.querySelector(s);
+// esc macht Text ungefährlich, bevor er ins HTML kommt (sonst könnte eingetippter Text die Seite kaputt machen)
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const mischen = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const mz = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
+
+// Macht aus "Wort = Übersetzung"-Zeilen eine Liste. Trenner: = oder ; oder Tab oder " - "
+function parseVok(text) {
+  const paare = []; let uebersprungen = 0;
+  for (const zeile of text.split('\n')) {
+    if (!zeile.trim()) continue;
+    const m = zeile.match(/^(.+?)\s*(?:=|;|\t| [-–] )\s*(.+)$/);
+    if (m && m[1].trim() && m[2].trim()) paare.push([m[1].trim(), m[2].trim()]); else uebersprungen++;
+  }
+  return { paare, uebersprungen };
+}
+// Vergleicht die getippte Antwort mit der Lösung. Groß/klein und Leerzeichen sind egal, "a, b" heißt: beides gilt.
+const norm = s => s.toLowerCase().trim().replace(/\s+/g, ' ');
+const stimmt = (eingabe, loesung) => loesung.split(/[,;/]/).map(norm).filter(Boolean).includes(norm(eingabe));
+
+// Selbsttest: läuft bei jedem Start und meldet sich in der Konsole, falls die Logik kaputt ist
+console.assert(parseVok('a = b\nohne trenner\nc;d\n\ne - f\ng = ').paare.length === 3, 'parseVok');
+console.assert(stimmt('  Borgen ', 'ausleihen, borgen') && !stimmt('leihen', 'ausleihen, borgen'), 'stimmt');
+
+/* ============ 4. BAUSTEINE, die mehrere Bereiche benutzen ============ */
+function fachWahl(hinweis, zeile) {
+  return `<h2>Für welches Fach?</h2><p class="leise">${hinweis}</p>
+  <div class="faecher">${Object.entries(FAECHER).map(([k, F]) =>
+    `<button class="fach" data-a="fach" data-v="${k}"><span>${F.name}</span><small>${esc(zeile ? zeile(k) : 'Demo-Thema: ' + F.thema)}</small></button>`).join('')}</div>`;
+}
+function fachKopf(F, extra = '') {
+  return `<div class="zeile"><span class="fachname">${F.name}</span>${extra}<button class="link" data-a="fachWeg">Fach wechseln</button></div>`;
+}
+// Eine Frage mit Antwort-Knöpfen. wahl = null heißt: noch nicht geantwortet.
+function mcHtml(frage, opts, richtig, wahl, aktion) {
+  return `<div class="karte frage">${esc(frage)}</div><div class="stapel">${opts.map((o, i) => {
+    const klasse = wahl == null ? '' : i === richtig ? ' ok' : i === wahl ? ' no' : '';
+    const wort = wahl == null ? '' : i === richtig ? 'Richtig: ' : i === wahl ? 'Falsch: ' : '';
+    return `<button class="opt${klasse}" data-a="${aktion}" data-i="${i}"${wahl != null ? ' disabled' : ''}>${wort}${esc(o)}</button>`;
+  }).join('')}</div>`;
+}
+function fortschritt(i, n, aktion) {
+  return `<div class="fortschritt"><span>${i + 1} / ${n}</span><div class="balken"><i style="width:${i / n * 100}%"></i></div><button class="link" data-a="${aktion}">Beenden</button></div>`;
+}
+function ergebnis(punkte, n) {
+  const q = punkte / n, spruch = q >= .8 ? 'Stabil. Das sitzt.' : q >= .5 ? 'Geht klar. Eine Runde noch, dann sitzt es.' : 'Da geht noch was. Gleich nochmal.';
+  return `<div class="karte ergebnis"><span class="gross">${punkte} von ${n}</span><span>${spruch}</span></div>`;
+}
+const ICO = {
+  kamera: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  senden: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+};
+
+/* ============ 5. DIE FÜNF BEREICHE ============
+   Jede Funktion gibt das HTML für ihren Bereich zurück. render() setzt es auf die Seite. */
+const BEREICHE = {
+  vokabeln() {
+    const v = V.vok;
+    if (v.ansicht === 'edit') return `
+      <label class="lbl" for="vok-text">Eine Vokabel pro Zeile: Wort = Übersetzung</label>
+      <textarea id="vok-text" rows="12" spellcheck="false">${esc(E['vok-text'] ?? '')}</textarea>
+      ${v.fehler ? `<p class="fehler">${esc(v.fehler)}</p>` : ''}
+      <div class="reihe"><button class="btn" data-a="vokSpeichern">Vokabeln speichern</button><button class="btn zwei" data-a="vokZurueck">Abbrechen</button></div>`;
+
+    if (v.ansicht === 'ende') return `${ergebnis(v.punkte, v.reihe.length)}
+      ${v.falsch.length ? `<div class="karte"><h2>Die nochmal anschauen</h2><ul class="liste">${v.falsch.map(([a, b]) => `<li><b>${esc(a)}</b>: ${esc(b)}</li>`).join('')}</ul></div>` : ''}
+      <div class="reihe"><button class="btn" data-a="vokStart" data-m="${v.modus}" data-fokus>Nochmal</button><button class="btn zwei" data-a="vokZurueck">Fertig</button></div>`;
+
+    if (v.ansicht === 'lauf') {
+      const [wort, loesung] = v.reihe[v.i], kopf = fortschritt(v.i, v.reihe.length, 'vokZurueck');
+      const weiter = `<button class="btn" data-a="vokWeiter" data-fokus>Weiter</button>`;
+      if (v.modus === 'karte') return `${kopf}
+        <button class="karte lernkarte" data-a="vokFlip"${v.offen ? ' disabled' : ''}>
+          <span class="wort">${esc(wort)}</span>
+          ${v.offen ? `<span class="loesung">${esc(loesung)}</span>` : '<span class="leise">Tippen zum Umdrehen</span>'}
+        </button>
+        ${v.offen ? `<div class="reihe"><button class="btn" data-a="vokWertung" data-ok="1">Wusste ich</button><button class="btn zwei" data-a="vokWertung" data-ok="">Wusste ich nicht</button></div>` : ''}`;
+      if (v.modus === 'mc') return `${kopf}${mcHtml(wort, v.opts, v.richtig, v.wahl, 'vokWahl')}${v.wahl != null ? weiter : ''}`;
+      return `${kopf}<div class="karte frage">${esc(wort)}</div>
+        <form class="stapel" data-f="vokTipp">
+          <label class="sr" for="vok-tipp">Übersetzung</label>
+          <input id="vok-tipp" type="text" autocomplete="off" autocapitalize="off" placeholder="Übersetzung eintippen" value="${esc(E['vok-tipp'] ?? '')}"${v.ok != null ? ' disabled' : ' data-fokus'}>
+          ${v.ok == null ? '<button class="btn">Prüfen</button>' : ''}
+        </form>
+        ${v.ok != null ? `<p class="${v.ok ? 'gut' : 'fehler'}">${v.ok ? 'Richtig.' : 'Falsch. Richtig ist: ' + esc(loesung)}</p>${weiter}` : ''}`;
+    }
+
+    return `<div class="karte"><div class="zeile"><h2>${mz(S.vok.length, 'Vokabel', 'Vokabeln')} im Set</h2><button class="btn zwei klein" data-a="vokEdit">Eigene eintragen</button></div>
+        <p class="leise">${esc(S.vok.slice(0, 4).map(p => p[0]).join(', '))}${S.vok.length > 4 ? ' und mehr' : ''}</p>
+        ${v.hinweis ? `<p class="gut">${esc(v.hinweis)}</p>` : ''}</div>
+      <h2>Wie willst du abgefragt werden?</h2>
+      <div class="stapel">
+        <button class="modus" data-a="vokStart" data-m="karte"><b>Karteikarten</b><span class="leise">Umdrehen und selbst bewerten</span></button>
+        <button class="modus" data-a="vokStart" data-m="mc"><b>Multiple Choice</b><span class="leise">Aus vier Antworten die richtige wählen</span></button>
+        <button class="modus" data-a="vokStart" data-m="tipp"><b>Eintippen</b><span class="leise">Die Übersetzung selbst schreiben</span></button>
+      </div>`;
+  },
+
+  azb() { return chat('aufgabe'); },
+  erklaeren() { return chat('erklaerung'); },
+
+  lernzettel() {
+    const l = V.lz;
+    if (!l.fach) return fachWahl('Der Lernzettel wird aus allem gebaut, was du in dem Fach gefragt hast.',
+      k => { const n = S.eintraege.filter(e => e.fach === k).length; return n ? `${n} gespeichert` : 'Noch nichts gespeichert'; });
+    const F = FAECHER[l.fach], liste = S.eintraege.filter(e => e.fach === l.fach), q = l.quiz;
+
+    if (q && q.i >= q.fragen.length) return `${fachKopf(F)}${ergebnis(q.punkte, q.fragen.length)}
+      <div class="reihe"><button class="btn" data-a="lzQuiz" data-fokus>Nochmal</button><button class="btn zwei" data-a="lzQuizZu">Zum Lernzettel</button></div>`;
+    if (q) { const f = q.fragen[q.i]; return `${fortschritt(q.i, q.fragen.length, 'lzQuizZu')}${mcHtml(f.f, f.opts, f.richtig, q.wahl, 'quizWahl')}
+      ${q.wahl != null ? '<button class="btn" data-a="quizWeiter" data-fokus>Weiter</button>' : ''}`; }
+
+    return `${fachKopf(F)}
+      <div class="karte"><h2>Gespeicherte Aufgaben (${liste.length})</h2>
+        ${liste.length ? `<ul class="liste">${liste.map(e => `<li><span class="tag">${e.typ === 'aufgabe' ? 'Aufgabe' : 'Erklärung'}</span> ${esc(e.frage)}</li>`).join('')}</ul>`
+          : `<p class="leise">Noch nix da. Stell im AZB-Chat eine Aufgabe in ${F.name}, dann landet sie hier.</p><button class="btn zwei klein" data-a="zumChat">Zum AZB-Chat</button>`}
+      </div>
+      <div class="karte"><div class="zeile"><h2>Fotos dazu (${l.fotos.length}/10)</h2>
+          <label class="btn zwei klein">Fotos wählen<input class="sr" type="file" id="lz-fotos" accept="image/*" multiple></label></div>
+        <p class="leise">Heft, Tafel oder Buch. Höchstens 10 Stück.</p>
+        ${l.fotoHinweis ? `<p class="fehler">${esc(l.fotoHinweis)}</p>` : ''}
+        ${l.fotos.length ? `<div class="fotos">${l.fotos.map((u, i) => `<div><img src="${u}" alt="Foto ${i + 1}"><button data-a="lzFotoWeg" data-i="${i}" aria-label="Foto ${i + 1} entfernen">×</button></div>`).join('')}</div>` : ''}
+      </div>
+      ${l.gebaut ? `<div class="karte zettel"><span class="tag">Demo-Lernzettel</span><h2>${esc(F.thema)}</h2>
+          <ul class="punkte">${F.zettel.map(z => `<li>${esc(z)}</li>`).join('')}</ul>
+          <p class="leise klein">Gebaut aus ${mz(liste.length, 'Aufgabe', 'Aufgaben')} und ${mz(l.fotos.length, 'Foto', 'Fotos')}. Im Prototyp ist der Inhalt ein festes Beispiel.</p>
+          <div class="reihe"><button class="btn" data-a="lzQuiz">Quiz starten</button><button class="btn zwei" data-a="hs" data-lz="1">In Handschrift</button></div></div>`
+        : `<button class="btn" data-a="lzBauen"${liste.length || l.fotos.length ? '' : ' disabled'}>Lernzettel bauen</button>`}`;
+  },
+
+  fokus() {
+    const f = S.fokus, prototyp = '<p class="leise klein">Prototyp: Der Timer läuft echt. Apps wirklich sperren geht erst in der Handy-App.</p>';
+    if (V.fertig) return `<div class="karte ergebnis"><span class="gross">Geschafft.</span><span>${V.fertig} Minuten Fokus am Stück.</span></div>
+      <button class="btn" data-a="fokusNeu">Nochmal</button>`;
+    if (f.ende) return `
+      <div class="uhr"><svg viewBox="0 0 220 220" aria-hidden="true">
+          <defs><linearGradient id="verlauf-sonne" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff2e88"/></linearGradient></defs>
+          <circle class="spur" cx="110" cy="110" r="96"/><circle class="rest" id="ring" cx="110" cy="110" r="96"/></svg>
+        <div class="zeit" id="zeit" role="timer"></div></div>
+      <div class="karte"><h2>Gesperrt bis zum Ende</h2>
+        <div class="chips">${f.apps.map(a => `<span class="chip fest">${esc(a)}</span>`).join('') || '<span class="leise">Keine Apps ausgewählt</span>'}</div>${prototyp}</div>
+      <button class="btn zwei" data-a="fokusStopp">Fokus abbrechen</button>`;
+    return `<h2>Wie lange willst du lernen?</h2>
+      <div class="chips">${[15, 25, 45, 60, 90].map(m => `<button class="chip" aria-pressed="${f.min === m}" data-a="fokusMin" data-v="${m}">${m} min</button>`).join('')}</div>
+      <h2>Welche Apps sollen gesperrt sein?</h2>
+      <div class="chips">${APPS.map(a => `<button class="chip" aria-pressed="${f.apps.includes(a)}" data-a="fokusApp" data-v="${a}">${a}</button>`).join('')}</div>
+      <button class="btn" data-a="fokusStart">Fokus starten</button>${prototyp}`;
+  },
+};
+
+// Beide Chats sind derselbe Baustein. typ = 'aufgabe' (AZB-Chat) oder 'erklaerung' (Erklär-Chat).
+function chat(typ) {
+  const c = V.chat[typ];
+  if (!c.fach) return fachWahl('Damit alles später im richtigen Lernzettel landet.');
+  const F = FAECHER[c.fach], liste = S.eintraege.filter(e => e.fach === c.fach && e.typ === typ), id = 'chat-' + typ;
+  const stufe = typ !== 'erklaerung' ? '' : `<span class="chips" role="group" aria-label="Erklär-Stufe">
+    <button class="chip" aria-pressed="${V.chat.level === 'kind'}" data-a="level" data-v="kind">Wie für 8-Jährige</button>
+    <button class="chip" aria-pressed="${V.chat.level === 'normal'}" data-a="level" data-v="normal">Normal</button></span>`;
+  return `${fachKopf(F, stufe)}
+    <div class="verlauf" id="verlauf">
+      ${liste.length || c.wartet ? '' : `<p class="leise">Prototyp: Die KI antwortet hier immer mit einem Beispiel zum Thema ${esc(F.thema)}. Schreib einfach irgendwas.</p>`}
+      ${liste.map(e => `
+        <div class="blase ich">${foto(e)}<span class="txt">${esc(e.frage)}</span></div>
+        <div class="blase ki"><span class="tag">${e.beispiel ? 'Beispiel' : 'Demo-Antwort'}</span><span class="txt">${esc(e.antwort)}</span>
+          <div class="zeile"><span class="leise klein">Im Lernzettel ${F.name} gespeichert</span>
+          ${typ === 'aufgabe' ? `<button class="btn zwei klein" data-a="hs" data-id="${e.id}">In Handschrift</button>` : ''}</div></div>`).join('')}
+      ${c.wartet ? `<div class="blase ich">${foto(c.wartet)}<span class="txt">${esc(c.wartet.frage)}</span></div>
+        <div class="blase ki tippt" role="status" aria-label="AZB schreibt"><i></i><i></i><i></i></div>` : ''}
+    </div>
+    ${c.foto ? `<div class="anhang"><img src="${c.foto}" alt="Angehängtes Foto"><span class="leise">Foto hängt an</span><button class="link" data-a="fotoWeg">Entfernen</button></div>` : ''}
+    <form class="eingabe" data-f="chatSenden">
+      ${typ === 'aufgabe' ? `<label class="rund">${ICO.kamera}<span class="sr">Foto anhängen</span><input class="sr" type="file" id="chat-foto" accept="image/*"></label>` : ''}
+      <label class="sr" for="${id}">Nachricht</label>
+      <input id="${id}" type="text" autocomplete="off" placeholder="${typ === 'aufgabe' ? 'Aufgabe eintippen oder Foto anhängen' : 'Was willst du erklärt haben?'}" value="${esc(E[id] ?? '')}">
+      <button class="rund voll" aria-label="Senden">${ICO.senden}</button>
+    </form>`;
+}
+const foto = e => FOTOS.has(e.id) ? `<img src="${FOTOS.get(e.id)}" alt="Dein Foto">` : e.foto ? '<span class="tag">Foto</span>' : '';
+
+/* ============ 6. AKTIONEN ============
+   Jeder Knopf hat data-a="name". Ein Klick ruft die Funktion mit diesem Namen auf, danach wird neu gezeichnet. */
+const aktChat = () => V.chat[S.tab === 'azb' ? 'aufgabe' : 'erklaerung'];
+const aktFach = () => S.tab === 'lernzettel' ? V.lz : aktChat();
+
+function vokSchritt() { // bereitet die nächste Vokabel vor
+  const v = V.vok, loesung = v.reihe[v.i][1];
+  v.offen = false; v.wahl = null; v.ok = null; E['vok-tipp'] = '';
+  if (v.modus === 'mc') {
+    const andere = mischen([...new Set(S.vok.map(p => p[1]))].filter(x => x !== loesung)).slice(0, 3);
+    v.opts = mischen([loesung, ...andere]); v.richtig = v.opts.indexOf(loesung);
+  }
+}
+function vokWerten(ok) { const v = V.vok; ok ? v.punkte++ : v.falsch.push(v.reihe[v.i]); }
+
+const AKTIONEN = {
+  tab(d) { S.tab = d.v; sichern(); $('#main').scrollTop = 0; },
+  fach(d) { aktFach().fach = d.v; },
+  fachWeg() { if (S.tab === 'lernzettel') V.lz = { fach: null, fotos: [], gebaut: false, quiz: null }; else aktChat().fach = null; },
+  zumChat() { V.chat.aufgabe.fach = V.lz.fach; S.tab = 'azb'; sichern(); },
+
+  // --- Vokabeln ---
+  vokEdit() { V.vok = { ansicht: 'edit' }; E['vok-text'] = S.vok.map(p => p.join(' = ')).join('\n'); },
+  vokZurueck() { V.vok = { ansicht: 'start' }; },
+  vokSpeichern() {
+    const { paare, uebersprungen } = parseVok(E['vok-text'] ?? '');
+    if (!paare.length) { V.vok.fehler = 'Keine Vokabel erkannt. Schreib pro Zeile: Wort = Übersetzung'; return; }
+    S.vok = paare; sichern();
+    V.vok = { ansicht: 'start', hinweis: `${mz(paare.length, 'Vokabel', 'Vokabeln')} gespeichert.` + (uebersprungen ? ` ${mz(uebersprungen, 'Zeile', 'Zeilen')} ohne Trennzeichen übersprungen.` : '') };
+  },
+  vokStart(d) { V.vok = { ansicht: 'lauf', modus: d.m, reihe: mischen(S.vok), i: 0, punkte: 0, falsch: [] }; vokSchritt(); },
+  vokFlip() { V.vok.offen = true; },
+  vokWertung(d) { vokWerten(!!d.ok); AKTIONEN.vokWeiter(); },
+  vokWahl(d) { const v = V.vok; v.wahl = +d.i; vokWerten(v.wahl === v.richtig); },
+  vokTipp() { const v = V.vok; if (v.ok != null) return; v.ok = stimmt(E['vok-tipp'] ?? '', v.reihe[v.i][1]); vokWerten(v.ok); },
+  vokWeiter() { const v = V.vok; v.i++; if (v.i >= v.reihe.length) v.ansicht = 'ende'; else vokSchritt(); },
+
+  // --- Chats ---
+  level(d) { V.chat.level = d.v; },
+  fotoWeg() { V.chat.aufgabe.foto = null; },
+  chatSenden() {
+    const typ = S.tab === 'azb' ? 'aufgabe' : 'erklaerung', c = V.chat[typ], F = FAECHER[c.fach], feld = 'chat-' + typ;
+    const frage = (E[feld] ?? '').trim();
+    if ((!frage && !c.foto) || c.wartet) return;
+    const eintrag = { id: Date.now(), fach: c.fach, typ, frage: frage || 'Foto von der Aufgabe', foto: !!c.foto,
+      antwort: typ === 'aufgabe' ? F.loesung : F[V.chat.level] };
+    if (c.foto) FOTOS.set(eintrag.id, c.foto);
+    c.wartet = eintrag; c.foto = null; E[feld] = '';
+    setTimeout(() => { S.eintraege.push(eintrag); c.wartet = null; sichern(); render(); }, 900); // kurze Pause, damit es sich wie eine KI anfühlt
+  },
+
+  // --- Lernzettel ---
+  lzFotoWeg(d) { V.lz.fotos.splice(+d.i, 1); V.lz.fotoHinweis = ''; },
+  lzBauen() { V.lz.gebaut = true; },
+  lzQuiz() { V.lz.quiz = { i: 0, wahl: null, punkte: 0, fragen: FAECHER[V.lz.fach].quiz.map(q => { const opts = mischen(q.a); return { f: q.f, opts, richtig: opts.indexOf(q.a[0]) }; }) }; },
+  lzQuizZu() { V.lz.quiz = null; },
+  quizWahl(d) { const q = V.lz.quiz; q.wahl = +d.i; if (q.wahl === q.fragen[q.i].richtig) q.punkte++; },
+  quizWeiter() { const q = V.lz.quiz; q.i++; q.wahl = null; },
+
+  // --- Fokus ---
+  fokusMin(d) { S.fokus.min = +d.v; sichern(); },
+  fokusApp(d) { const a = S.fokus.apps, i = a.indexOf(d.v); i < 0 ? a.push(d.v) : a.splice(i, 1); sichern(); },
+  fokusStart() { S.fokus.ende = Date.now() + S.fokus.min * 60000; sichern(); }, // Endzeit merken statt Sekunden zählen: stimmt auch nach dem Neuladen
+  fokusStopp() { S.fokus.ende = 0; sichern(); },
+  fokusNeu() { V.fertig = 0; },
+
+  // --- Handschrift ---
+  hs(d) {
+    const F = FAECHER[V.lz.fach];
+    const text = d.lz ? F.thema + '\n\n' + F.zettel.map(z => '- ' + z).join('\n') : S.eintraege.find(e => e.id === +d.id).antwort;
+    V.hs = { text, font: V.hs?.font || SCHRIFTEN[0][0] }; hsRender(); return false;
+  },
+  hsFont(d) { V.hs.font = d.v; hsRender(); return false; },
+  hsZu() { V.hs = null; hsRender(); return false; },
+  hsSpeichern() { bildSpeichern(); return false; },
+};
+
+/* ============ 7. ZEICHNEN UND EREIGNISSE ============ */
+function render() {
+  const main = $('#main'), [titel, unter] = TABS[S.tab];
+  const alt = main.contains(document.activeElement) ? document.activeElement.id : '';
+  $('#titel').textContent = titel; $('#unter').textContent = unter;
+  main.className = S.tab === 'azb' || S.tab === 'erklaeren' ? 'chat' : '';
+  main.innerHTML = BEREICHE[S.tab]();
+  document.querySelectorAll('.leiste button').forEach(b => b.dataset.v === S.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  const v = $('#verlauf'); if (v) v.scrollTop = v.scrollHeight;
+  // Fokus zurückgeben, damit man beim Tippen nicht rausfliegt
+  const f = main.querySelector('[data-fokus]') || (alt && document.getElementById(alt));
+  if (f && !V.hs) { f.focus(); if (f.type === 'text') f.setSelectionRange(f.value.length, f.value.length); }
+  tick();
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  if (b && !b.disabled && AKTIONEN[b.dataset.a](b.dataset) !== false) render();
+});
+document.addEventListener('submit', e => { e.preventDefault(); AKTIONEN[e.target.dataset.f]?.(); render(); });
+document.addEventListener('input', e => {
+  const t = e.target; if (t.type === 'file' || !t.id) return;
+  E[t.id] = t.value;
+  if (t.id === 'hs-text') { V.hs.text = t.value; clearTimeout(hsTimer); hsTimer = setTimeout(hsZeichnen, 250); }
+});
+document.addEventListener('change', e => {
+  const t = e.target; if (t.type !== 'file') return;
+  const urls = [...t.files].map(f => URL.createObjectURL(f));
+  if (t.id === 'chat-foto') V.chat.aufgabe.foto = urls[0] || null;
+  if (t.id === 'lz-fotos') {
+    const l = V.lz, frei = 10 - l.fotos.length;
+    l.fotos.push(...urls.slice(0, frei));
+    l.fotoHinweis = urls.length > frei ? `Höchstens 10 Fotos. ${mz(urls.length - frei, 'Foto wurde', 'Fotos wurden')} nicht übernommen.` : '';
+  }
+  render();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && V.hs) AKTIONEN.hsZu(); });
+
+// Fokus-Timer: schaut zweimal pro Sekunde, wie viel Zeit bis zur gemerkten Endzeit übrig ist
+function tick() {
+  const f = S.fokus; if (!f.ende) return;
+  const rest = f.ende - Date.now();
+  if (rest <= 0) { f.ende = 0; V.fertig = f.min; sichern(); if (S.tab === 'fokus') render(); return; }
+  const z = $('#zeit'); if (!z) return;
+  const s = Math.ceil(rest / 1000);
+  z.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  $('#ring').style.strokeDashoffset = 603 * (1 - rest / (f.min * 60000)); // 603 = Umfang vom Kreis
+}
+setInterval(tick, 500);
+
+/* ============ 8. HANDSCHRIFT ============
+   Der Text wird Wort für Wort mit einer Handschrift-Schrift auf ein liniertes Blatt gemalt (Canvas)
+   und dann als Bild angezeigt. Ein Bild kann man speichern oder kopieren und in GoodNotes einfügen. */
+let hsTimer, hsNr = 0, hsBlatt = null;
+
+async function handschrift(text, font) {
+  const B = 900, links = 84, rechts = 40, gr = 40, zh = 54;
+  try { await document.fonts.load(`${gr}px "${font}"`); } catch { /* ohne Web-Schrift nimmt der Browser seine eigene Schreibschrift */ }
+  const c = document.createElement('canvas'), x = c.getContext('2d'), schrift = `${gr}px "${font}", cursive`;
+  x.font = schrift;
+  const zeilen = [];
+  for (const absatz of text.split('\n')) { // Zeilenumbruch: Wörter anhängen, bis die Zeile voll ist
+    let z = '';
+    for (const w of absatz.split(' ')) {
+      const probe = z ? z + ' ' + w : w;
+      if (z && x.measureText(probe).width > B - links - rechts) { zeilen.push(z); z = w; } else z = probe;
+    }
+    zeilen.push(z);
+  }
+  c.width = B; c.height = (Math.max(zeilen.length, 6) + 2) * zh;
+  x.fillStyle = '#fffdf5'; x.fillRect(0, 0, B, c.height);
+  x.strokeStyle = '#b9cdea'; x.lineWidth = 1.5;
+  for (let y = zh * 1.5; y < c.height; y += zh) { x.beginPath(); x.moveTo(0, y); x.lineTo(B, y); x.stroke(); }
+  x.strokeStyle = '#f0a3a3'; x.beginPath(); x.moveTo(links - 18, 0); x.lineTo(links - 18, c.height); x.stroke();
+  x.font = schrift; x.fillStyle = '#1c2f8f'; x.textBaseline = 'alphabetic';
+  zeilen.forEach((z, i) => {
+    let px = links;
+    for (const w of z.split(' ')) { // jedes Wort minimal verwackeln, damit es nicht wie gedruckt aussieht
+      x.save(); x.translate(px, zh * 1.5 + i * zh - 6 + (Math.random() - .5) * 3); x.rotate((Math.random() - .5) * .02);
+      x.fillText(w, 0, 0); x.restore();
+      px += x.measureText(w + ' ').width;
+    }
+  });
+  return c;
+}
+
+function hsRender() {
+  const el = $('#sheet'), h = V.hs;
+  el.hidden = !h;
+  if (!h) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="hs-titel">
+    <div class="zeile"><h2 id="hs-titel">In Handschrift</h2><button class="link" data-a="hsZu">Schließen</button></div>
+    <label class="lbl" for="hs-text">Text (kannst du noch ändern)</label>
+    <textarea id="hs-text" rows="5">${esc(h.text)}</textarea>
+    <div class="chips" role="group" aria-label="Schrift">${SCHRIFTEN.map(([f, n]) =>
+      `<button class="chip" aria-pressed="${h.font === f}" data-a="hsFont" data-v="${f}">${n}</button>`).join('')}</div>
+    <img id="hs-bild" class="blatt" alt="Dein Text in Handschrift auf liniertem Papier">
+    <button class="btn" data-a="hsSpeichern">Bild speichern</button>
+    <p class="leise klein" id="hs-hinweis">Oder das Bild gedrückt halten und kopieren, dann in GoodNotes einfügen.</p></div>`;
+  hsZeichnen();
+}
+async function hsZeichnen() {
+  const h = V.hs, nr = ++hsNr; if (!h) return;
+  const c = await handschrift(h.text, h.font);
+  if (nr !== hsNr || !V.hs) return; // inzwischen wurde neu getippt oder geschlossen
+  hsBlatt = c; $('#hs-bild').src = c.toDataURL('image/png');
+}
+
+// Auf claude.ai läuft das Speichern über die "downloads"-Funktion der Plattform, überall sonst über einen normalen Download-Link.
+let DL = null;
+window.claude?.use?.('downloads').then(d => { DL = d; }).catch(() => {});
+async function bildSpeichern() {
+  if (!hsBlatt) return;
+  const hinweis = $('#hs-hinweis'), name = 'azb-handschrift.png';
+  try {
+    const blob = await new Promise(r => hsBlatt.toBlob(r, 'image/png'));
+    if (DL) await DL.save({ filename: name, data: blob });
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); }
+    hinweis.textContent = 'Bild gespeichert. Falls nichts ankommt: Bild gedrückt halten und kopieren.';
+  } catch {
+    hinweis.textContent = 'Speichern hat nicht geklappt. Halte das Bild gedrückt und wähle Kopieren oder Sichern.';
+  }
+}
+
+render();
+</script>
+</body>
+</html>
